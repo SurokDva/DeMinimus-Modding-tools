@@ -1,0 +1,8 @@
+namespace = bread
+
+country_event = {
+	id = bread.1
+	hide_window = yes
+	is_triggered_only = yes
+	immediate = { add_bread = 1 }
+}

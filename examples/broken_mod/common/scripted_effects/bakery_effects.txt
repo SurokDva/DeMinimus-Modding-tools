@@ -1,0 +1,6 @@
+# Five scripted effects that call each other: one too many for the game.
+bakery_step_1 = { bakery_step_2 = yes }
+bakery_step_2 = { bakery_step_3 = yes }
+bakery_step_3 = { bakery_step_4 = yes }
+bakery_step_4 = { bakery_step_5 = yes }
+bakery_step_5 = { add_bread = @bakery_gift }

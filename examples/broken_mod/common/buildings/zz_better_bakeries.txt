@@ -1,0 +1,15 @@
+# A copy of vanilla's bakery from version 1.0, with a higher ai_weight. Version 1.1 changed the original.
+@bakery_jobs = 200
+
+building_bakery = {
+	category = resource
+	base_buildtime = 360
+	resources = {
+		cost = { minerals = @bakery_cost }
+	}
+	inline_script = {
+		script = jobs/bakers
+		AMOUNT = @bakery_jobs
+	}
+	ai_weight = { weight = 50 }
+}

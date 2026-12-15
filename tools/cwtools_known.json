@@ -1,0 +1,30 @@
+[
+  {
+    "message": "^File \\S+\\.dds not found",
+    "reason": "picture not found: snapshots hold no pictures. Check your own pictures in the game"
+  },
+  {
+    "message": "^Expected value of type sound(_effect)?\\b",
+    "reason": "sound not found: snapshots hold no sounds"
+  },
+  {
+    "message": "^This AND is unnecessary",
+    "reason": "comes from the working copy, not from your code (inline_scripted.py wraps triggers in AND)"
+  },
+  {
+    "message": "^Too many custom, expecting at most 1$",
+    "reason": "the rules allow one 'custom' in prereqfor_desc; vanilla itself has two (tech_sensors_2, tech_titans in 4.6)"
+  },
+  {
+    "message": "^\"?\\w+\"? is unexpected in colors$",
+    "reason": "flag colours in create_country; vanilla writes them the same way (leviathans_system_initializers.txt in 4.6)"
+  },
+  {
+    "message": "^Technology \\w+ is not used$",
+    "reason": "the check does not count technologies that only a megastructure needs"
+  },
+  {
+    "message": "^has_free_slot_for_building is unexpected",
+    "reason": "a trigger that is new in 4.6.1; the rules for 4.6.0 do not know it"
+  }
+]

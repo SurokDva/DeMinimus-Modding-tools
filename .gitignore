@@ -1,0 +1,13 @@
+# Snapshots hold Paradox's game files: never publish them.
+snapshots/
+game_script_*.zip
+
+# CWTools and what it makes
+cwtools/
+cwtools_out/
+*.vsix
+*.cwb
+
+__pycache__/
+*.pyc
+*.tmp

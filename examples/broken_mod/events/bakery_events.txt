@@ -1,0 +1,14 @@
+namespace = bakery
+
+country_event = {
+	id = bakery.1
+	hide_window = yes
+	is_triggered_only = yes
+	trigger = {
+		bakery_wants_bred = yes		# typing mistake
+	}
+	immediate = {
+		bakery_step_1 = yes
+		country_event = { id = bakery.2 }		# there is no bakery.2
+	}
+}

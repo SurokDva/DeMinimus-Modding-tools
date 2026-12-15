@@ -1,0 +1,4 @@
+[12:00:01][pdx_assert.cpp:100]: Vanilla grumbles about something in file: events/bread_events.txt line: 3
+[12:00:02][game_database.h:200]: Object with key: building_bakery already exists, using the one at  file: common/buildings/zz_better_bakeries.txt line: 4
+[12:00:03][trigger.cpp:300]: Unknown trigger type: is_hungry in file: common/scripted_triggers/bakery_triggers.txt line: 3
+[12:00:04][effect.cpp:400]: Invalid effect in file: common/technology/00_technology.txt line: 9

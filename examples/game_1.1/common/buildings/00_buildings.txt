@@ -1,0 +1,22 @@
+# Invented example. Not a real game file.
+@bakery_jobs = 200
+
+building_bakery = {
+	category = resource
+	base_buildtime = 240
+	resources = {
+		cost = { minerals = @bakery_cost }
+	}
+	inline_script = {
+		script = jobs/bakers
+		AMOUNT = @bakery_jobs
+	}
+	ai_weight = { weight = 10 }
+	triggered_desc = { text = fresh_bread }
+}
+
+building_mill = {
+	category = resource
+	base_buildtime = 180
+	ai_weight = { weight = 5 }
+}

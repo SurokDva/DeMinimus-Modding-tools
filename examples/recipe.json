@@ -1,0 +1,13 @@
+{
+  "output": "common/buildings/zz_better_bakeries.txt",
+  "comment": "Better Bakeries: the AI builds bakeries more often.",
+  "objects": [
+    {
+      "file": "common/buildings/00_buildings.txt",
+      "names": ["building_bakery"],
+      "edits": [
+        {"find": "ai_weight = { weight = 10 }", "replace": "ai_weight = { weight = 50 }"}
+      ]
+    }
+  ]
+}

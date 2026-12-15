@@ -1,0 +1,11 @@
+path	bytes
+common/buildings/00_buildings.txt	413
+common/inline_scripts/jobs/bakers.txt	25
+common/scripted_variables/00_variables.txt	19
+common/technology/00_technology.txt	224
+events/bread_events.txt	128
+launcher-settings.json	56
+script_documentation/effects.log	275
+script_documentation/modifiers.log	80
+script_documentation/scopes.log	79
+script_documentation/triggers.log	304

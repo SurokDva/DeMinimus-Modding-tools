@@ -1,0 +1,17 @@
+tech_baking = {
+	area = society
+	tier = 1
+	is_rare = no
+}
+
+tech_ovens = {
+	area = engineering
+	tier = 2
+	prerequisites = { "tech_baking" }
+}
+
+tech_sourdough = {
+	area = society
+	tier = 3
+	prerequisites = { "tech_baking" }
+}

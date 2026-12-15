@@ -1,0 +1,11 @@
+== EFFECT DOCUMENTATION ==
+add_bread - Adds bread to a country
+add_bread = 5
+Supported Scopes: country
+
+country_event - Fires a country event
+country_event = { id = X }
+Supported Scopes: country
+
+if - Executes enclosed effects if limit criteria are met
+Supported Scopes: all

@@ -1,0 +1,11 @@
+== TRIGGER DOCUMENTATION ==
+is_ai - Checks if the country is played by the AI
+is_ai = yes
+Supported Scopes: country
+
+has_technology - Checks if the country has a technology
+Supported Scopes: country
+
+has_bread_shortage - Checks if a country lacks bread
+has_bread_shortage = yes
+Supported Scopes: country

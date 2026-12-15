@@ -1,0 +1,12 @@
+# This file has the same name as a vanilla file, so the game reads it INSTEAD of vanilla's.
+tech_baking = {
+	area = society
+	tier = 1
+	is_rare = no
+}
+
+tech_ovens = {
+	area = engineering
+	tier = 1
+	prerequisites = { "tech_baking" }
+}
