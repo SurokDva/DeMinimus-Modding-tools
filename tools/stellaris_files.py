@@ -167,10 +167,18 @@ def objects(text):
             yield word, body
 
 
+def is_script(name):
+    """Does the game read this file of common/ or events/? Files that end in .txt, and files without any ending: the game
+    has been seen to load those too, and vanilla has one. Not files such as old.bak or table.csv."""
+    name = os.path.basename(name)
+    return name.endswith('.txt') or '.' not in name
+
+
 def script_files(root, folder):
-    """Every .txt file under root/folder, as (path on disk, path from root with forward slashes), in name order."""
-    for path in sorted(glob.glob(os.path.join(glob.escape(root), *folder.split('/'), '**', '*.txt'), recursive=True)):
-        yield path, os.path.relpath(path, root).replace('\\', '/')
+    """Every script file under root/folder, as (path on disk, path from root with forward slashes), in name order."""
+    for path in sorted(glob.glob(os.path.join(glob.escape(root), *folder.split('/'), '**', '*'), recursive=True)):
+        if is_script(path) and os.path.isfile(path):
+            yield path, os.path.relpath(path, root).replace('\\', '/')
 
 
 def localisation_keys(path):
@@ -244,7 +252,7 @@ class ScriptFolder:
     @cached_property
     def inline_scripts(self):
         start = 'common/inline_scripts/'
-        return {rel[len(start):-4] for _, rel in script_files(self.root, start.rstrip('/'))}
+        return {re.sub(r'\.txt$', '', rel[len(start):]) for _, rel in script_files(self.root, start.rstrip('/'))}
 
     @cached_property
     def sprites(self):

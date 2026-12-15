@@ -25,7 +25,8 @@ import sys
 from stellaris_files import Mod, Snapshot, use_utf8_output
 
 FILE_NAME = re.compile(r"((?:common|events|gfx|interface|localisation|localisation_synced|map|prescripted_countries|flags|"
-                       r"music|sound|fonts)/[\w./~ '()+-]+?\.(?:txt|yml|gui|gfx|asset|dds|shader))")
+                       r"music|sound|fonts)/[\w./~ '()+-]+?\.(?:txt|yml|gui|gfx|asset|dds|shader)"
+                       r"|(?:common|events)/[\w/~'()+-]+(?=\s+line:))")                 # script files without an ending
 TIME = re.compile(r'^\[\d\d:\d\d:\d\d\]')
 
 

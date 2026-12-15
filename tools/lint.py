@@ -4,6 +4,7 @@ Finds:
   - braces that do not match, with the line
   - events the mod fires under its own namespace but does not define
   - @variables and script values (value:name) that are not defined
+  - script files whose name does not end in .txt
 
 Usage:
   python lint.py MOD_FOLDER [--game snapshots/4.6.0.zip]
@@ -44,6 +45,9 @@ def lint(mod, game=None):
         values |= set(game.objects.get('common/script_values', {}))
         variables |= game.variables
     for path, rel, text in mod.scripts:
+        if not rel.endswith('.txt'):
+            notes.append(f'{rel}: the name does not end in .txt. The game seems to read such files, but CWTools does not: '
+                         'rename it')
         problem = brace_problem(read(path))
         if problem:
             errors.append(f'{rel}, {problem}')
@@ -74,8 +78,8 @@ def main():
         print('ERROR', line)
     for line in notes:
         print('note ', line)
-    if notes:
-        print('Notes are fine if vanilla defines the name. Pass --game to check that.')
+    if any('not defined' in line for line in notes):
+        print('Undefined names are fine if vanilla defines the name. Pass --game to check that.')
     print(f'{mod.name}: {count(len(mod.scripts), "script file")}, {count(len(errors), "error")}')
     sys.exit(1 if errors else 0)
 

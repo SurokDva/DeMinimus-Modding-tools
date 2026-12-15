@@ -178,7 +178,7 @@ def main():
     modifiers = game.docs.get('modifier', set())
     for uri, items in findings.items():
         path = path_of(uri)
-        rel = os.path.relpath(path, copy).replace('\\', '/')
+        rel = inline_scripted.name_in_mod(mod.root, os.path.relpath(path, copy).replace('\\', '/'))
         for item in items:
             message = re.sub(r'\s+', ' ', item['message']).strip()
             code, line = item.get('code'), item['range']['start']['line'] + 1

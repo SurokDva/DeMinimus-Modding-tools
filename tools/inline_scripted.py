@@ -10,7 +10,7 @@ import os
 import re
 import shutil
 
-from stellaris_files import block_positions, read, strip_comments
+from stellaris_files import block_positions, is_script, read, strip_comments
 
 MAX_DEPTH = 12
 
@@ -19,7 +19,7 @@ def definitions(mod, kind):
     """{name: (content, file, line)} of the mod's scripted effects or triggers"""
     out, folder = {}, os.path.join(mod, 'common', 'scripted_' + kind)
     for file in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
-        if not file.endswith('.txt'):
+        if not is_script(file) or not os.path.isfile(os.path.join(folder, file)):
             continue
         text = read(os.path.join(folder, file)).replace('\r', '')
         for name, start, end in block_positions(text):
@@ -78,16 +78,24 @@ def make_copy(mod, out):
         for file in files:
             source = os.path.join(root, file)
             rel = os.path.relpath(source, mod).replace('\\', '/')
-            if rel.startswith(('common/scripted_effects/', 'common/scripted_triggers/')) and file.endswith('.txt'):
+            script = rel.startswith(('common/', 'events/')) and is_script(file)
+            if rel.startswith(('common/scripted_effects/', 'common/scripted_triggers/')) and script:
                 continue                                               # all of it now stands where it is called
+            if script and not file.endswith('.txt') and file + '.txt' not in files:
+                rel += '.txt'                                          # CWTools reads no file without this ending
             target = os.path.join(out, rel)
             os.makedirs(os.path.dirname(target), exist_ok=True)
-            if file.endswith('.txt') and pattern:
+            if script and pattern:
                 with open(target, 'w', encoding='utf-8', newline='\n') as f:
                     f.write(expand(read(source).replace('\r', ''), effects, triggers, pattern))
             else:
                 shutil.copy2(source, target)
     return len(every)
+
+
+def name_in_mod(mod, rel):
+    """The name in your mod of a file of the copy: without the .txt that make_copy added"""
+    return rel if os.path.isfile(os.path.join(mod, rel)) or not rel.endswith('.txt') else rel[:-4]
 
 
 def never_called(mod):
@@ -97,7 +105,7 @@ def never_called(mod):
     for folder in ('common', 'events'):
         for root, _, files in os.walk(os.path.join(mod, folder)):
             for file in files:
-                if file.endswith('.txt'):
+                if is_script(file):
                     for word in re.findall(r'(?<![\w$])(\w+)\s*=', strip_comments(read(os.path.join(root, file)))):
                         words[word] = words.get(word, 0) + 1
     return sorted(n for n in set(effects) | set(triggers) if words.get(n, 0) < 2)

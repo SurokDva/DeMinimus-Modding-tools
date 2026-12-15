@@ -190,6 +190,46 @@ country_event = {
         _, text = self.run_tool('check_update.py', '--old', 'game_1.0', '--new', 'game_1.1', 'broken_mod')
         self.assertIn('gone: bread.50 (was: event), used at events/more_events.txt:9', text)
 
+    def test_files_without_txt(self):
+        """The game reads common/script_values/more as well; it does not read more.bak"""
+        def add(file, text):
+            path = os.path.join(self.dir, *file.split('/'))
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, 'w', encoding='utf-8') as f:
+                f.write(text)
+        self.repair()
+        add('broken_mod/common/script_values/more', 'bread_wanted = { base = 1 }\n')
+        add('broken_mod/common/script_values/old.bak', 'bread_unwanted = { base = 1 }\n')
+        add('broken_mod/common/inline_scripts/bits/oven', 'a = 1\n')
+        add('broken_mod/common/scripted_triggers/extra', 'oven_is_hot = {\n\tis_ai = yes\n\tis_hungry = yes\n}\n')
+        add('broken_mod/common/edicts/x.txt', 'hot_edict = {\n\tinline_script = bits/oven\n\tcost = value:bread_wanted\n'
+            '\tupkeep = value:bread_unwanted\n\tpotential = { oven_is_hot = yes }\n}\n')
+        add('LICENSE', 'not a script: {')
+        names = self.run_tool('check_names.py', '--game', 'game_1.0', 'broken_mod')[1]
+        self.assertIn('bread_unwanted', names)
+        self.assertIn('1 unknown name\n', names.replace('\r', ''))
+        lint = self.run_tool('lint.py', '--game', 'game_1.0', 'broken_mod')[1]
+        self.assertIn('1 error\n', lint.replace('\r', ''))
+        self.assertIn('note  common/script_values/more: the name does not end in .txt', lint)
+        self.assertNotIn('--game', lint)
+        update = self.run_tool('check_update.py', '--old', 'game_1.0', '--new', 'game_1.1', 'broken_mod')[1]
+        self.assertIn('common/scripted_triggers/extra:3', update)
+        # CWTools skips such files, so the working copy gives them the ending; reports name your real file
+        copy = os.path.join(self.temporary.name, 'copy')
+        inline_scripted.make_copy(os.path.join(self.dir, 'broken_mod'), copy)
+        self.assertTrue(os.path.isfile(os.path.join(copy, 'common', 'script_values', 'more.txt')))
+        self.assertFalse(os.path.exists(os.path.join(copy, 'common', 'script_values', 'old.bak.txt')))
+        self.assertFalse(os.path.exists(os.path.join(copy, 'common', 'scripted_triggers', 'extra.txt')))
+        self.assertEqual(inline_scripted.name_in_mod(os.path.join(self.dir, 'broken_mod'), 'common/script_values/more.txt'),
+                         'common/script_values/more')
+        self.assertEqual(inline_scripted.name_in_mod(os.path.join(self.dir, 'broken_mod'), 'common/edicts/x.txt'), 'common/edicts/x.txt')
+        with open(os.path.join(copy, 'common', 'edicts', 'x.txt'), encoding='utf-8') as f:
+            self.assertIn('# @begin oven_is_hot common/scripted_triggers/extra:1', f.read())
+        # and the log names them without an ending
+        add('error.log', '[12:00:05][x.cpp:1]: Something is wrong in file: common/script_values/more line: 1\n')
+        self.assertIn('1 to read', self.run_tool('filter_error_log.py', '--game', 'game_1.1', 'error.log')[1])
+        self.assertIn('1 to read', self.run_tool('filter_error_log.py', '--game', 'game_1.1', '--mod', 'broken_mod', 'error.log')[1])
+
     def test_names(self):
         code, text = self.run_tool('check_names.py', '--game', 'game_1.0', 'broken_mod')
         self.assertEqual(code, 1)
