@@ -151,6 +151,45 @@ class Tools(unittest.TestCase):
         self.edit('broken_mod/events/bakery_events.txt', '\tid = bakery.1 }', '\tid = bakery.1 {')
         self.assertIn('line 3: the block that starts here is never closed', self.run_tool('lint.py', 'broken_mod')[1])
 
+    def test_events(self):
+        """What defines an event, what fires one, and what only looks like one"""
+        def add(file, text):
+            path = os.path.join(self.dir, *file.split('/'))
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, 'a', encoding='utf-8') as f:
+                f.write(text)
+        self.repair()
+        # Vanilla makes some events with an inline script that gets the id as a parameter. Version 1.1 drops this one.
+        add('game_1.0/events/bread_events.txt', '\ninline_script = {\n\tscript = events/gift\n\tEVENT_ID = bread.50\n}\n')
+        add('broken_mod/events/more_events.txt', '''namespace = bakery
+namespace = oven
+country_event = {
+	id = oven.1
+	hide_window = yes
+	is_triggered_only = yes
+	title = oven.71
+	immediate = {
+		country_event = { id = bread.50 }
+		create_point_of_interest = { id = oven.72 }
+		remove_country_flag = oven.73
+		ship_event = { days = 5 id = oven.81 }
+		# country_event = { id = oven.74 }
+	}
+}
+''')
+        add('broken_mod/common/on_actions/x.txt', 'on_bake = { events = { oven.1 oven.82 } random_events = { 5 = oven.83 } }\n')
+        add('broken_mod/common/anomalies/x.txt', 'oven_anomaly = {\n\ton_success = oven.84\n}\n')
+        names = self.run_tool('check_names.py', '--game', 'game_1.0', 'broken_mod')[1]
+        lint = self.run_tool('lint.py', '--game', 'game_1.0', 'broken_mod')[1]
+        for text, missing in ((names, ('oven.81', 'oven.82', 'oven.83')), (lint, ('oven.81', 'oven.82', 'oven.83', 'oven.84'))):
+            for event in missing:
+                self.assertIn(event, text)
+            for fine in ('oven.1 ', 'oven.1:', 'oven.71', 'oven.72', 'oven.73', 'oven.74', 'bread.50'):
+                self.assertNotIn(fine, text)
+        self.assertIn('more_events.txt, line 12: event oven.81', lint)
+        _, text = self.run_tool('check_update.py', '--old', 'game_1.0', '--new', 'game_1.1', 'broken_mod')
+        self.assertIn('gone: bread.50 (was: event), used at events/more_events.txt:9', text)
+
     def test_names(self):
         code, text = self.run_tool('check_names.py', '--game', 'game_1.0', 'broken_mod')
         self.assertEqual(code, 1)

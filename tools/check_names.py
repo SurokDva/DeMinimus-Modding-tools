@@ -27,7 +27,7 @@ import os
 import re
 import sys
 
-from stellaris_files import Mod, Snapshot, count, line_at, use_utf8_output
+from stellaris_files import Mod, Snapshot, count, events_fired, line_at, use_utf8_output
 
 
 def names(folders, *where):
@@ -38,11 +38,9 @@ USES = {
     'trigger or effect': r'(?<![\w$.:@])([a-z][a-z0-9_]*)\s*=\s*(?:yes|no)\b',
     'script value': r'\bvalue:(\w+)',
     'variable': r'(?<![\w$])(@[A-Za-z_]\w*)',
-    'event': r'\b\w*event\s*=\s*\{\s*id\s*=\s*"?([A-Za-z_][\w-]*\.\d+)',
     'modifier': r'\b(?:\w+_)?modifier\s*=\s*\{\s*(?:who\s*=\s*\S+\s+)?modifier\s*=\s*"?(\w+)"?(?![\w$])',
     'on_action': r'\bon_action\s*=\s*"?(\w+)',
 }
-EVENT_IN_ON_ACTION = r'(?<![\w.])([A-Za-z_][\w-]*\.\d+)\b'
 
 
 def unknown_names(mods, game):
@@ -62,14 +60,11 @@ def unknown_names(mods, game):
     out = {}
     for mod in mods:
         for _, rel, text in mod.scripts:
-            patterns = list(USES.items())
-            if rel.startswith('common/on_actions/'):
-                patterns.append(('event', EVENT_IN_ON_ACTION))
-            for kind, pattern in patterns:
-                for m in re.finditer(pattern, text):
-                    if m.group(1) not in known[kind]:
-                        place = f'{os.path.basename(mod.root)}: {rel}, line {line_at(text, m.start(1))}'
-                        out.setdefault((kind, m.group(1)), place)
+            used = [(kind, m.group(1), m.start(1)) for kind, pattern in USES.items() for m in re.finditer(pattern, text)]
+            used += [('event', *e) for e in events_fired(text, on_actions=rel.startswith('common/on_actions/'))]
+            for kind, name, start in used:
+                if name not in known[kind]:
+                    out.setdefault((kind, name), f'{os.path.basename(mod.root)}: {rel}, line {line_at(text, start)}')
         for name, places in mod.inline_scripts_used.items():
             if name not in inline_scripts:
                 out.setdefault(('inline script', name), f'{os.path.basename(mod.root)}: {places[0]}')

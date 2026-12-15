@@ -17,7 +17,7 @@ import argparse
 import re
 import sys
 
-from stellaris_files import Mod, Snapshot, count, line_at, read, tokens_of, use_utf8_output
+from stellaris_files import Mod, Snapshot, count, events_named, line_at, read, tokens_of, use_utf8_output
 
 
 def brace_problem(text):
@@ -43,15 +43,13 @@ def lint(mod, game=None):
     if game:
         values |= set(game.objects.get('common/script_values', {}))
         variables |= game.variables
-    own_event = re.compile(r'(?<![\w.])((?:' + '|'.join(map(re.escape, sorted(mod.namespaces))) + r')\.\d+)\b')
     for path, rel, text in mod.scripts:
         problem = brace_problem(read(path))
         if problem:
             errors.append(f'{rel}, {problem}')
-        if mod.namespaces:
-            for m in own_event.finditer(text):
-                if m.group(1) not in mod.events:
-                    errors.append(f'{rel}, line {line_at(text, m.start())}: event {m.group(1)} does not exist')
+        for event, start in events_named(text):
+            if event.split('.')[0] in mod.namespaces and event not in mod.events:
+                errors.append(f'{rel}, line {line_at(text, start)}: event {event} does not exist')
         for what, pattern, known in (('variable', r'(?<![\w$])(@[A-Za-z_]\w*)', variables),
                                      ('script value', r'\bvalue:(\w+)', values)):
             for m in re.finditer(pattern, text):

@@ -23,6 +23,9 @@ GENERIC_BLOCKS = re.compile(
 NAMELESS_BLOCKS = re.compile(r'^(inline_script|\w+_name_format|terraform_link|part|random_list|if|else|else_if)$')
 
 TOKEN = re.compile(r'#[^\n]*|"[^"\n]*"|[{}=]|[^\s{}="#]+')
+EVENT_ID = re.compile(r'[A-Za-z_][\w-]*\.\d+')
+# Flags and texts are sometimes called like an event: set_country_flag = my_mod.2
+NOT_AN_EVENT = re.compile(r'(?:^|_)(?:flag|title|desc|name|text|tooltip)$', re.I)
 FIELD = re.compile(r'([A-Za-z_][\w.:@]*)\s*[=<>]')
 
 
@@ -114,6 +117,43 @@ def inner_value(body, names):
     return next((found[n] for n in names if n in found), None)
 
 
+def event_ids(text):
+    """(id, position, the word before its '=' or '', the words of the blocks around it) of everything that looks like
+    the id of an event"""
+    tokens, around = tokens_of(text), []
+    for i, (word, start, _) in enumerate(tokens):
+        key = tokens[i - 2][0] if i > 1 and tokens[i - 1][0] == '=' else ''
+        if word == '{':
+            around.append(key)
+        elif word == '}':
+            if around:
+                around.pop()
+        elif EVENT_ID.fullmatch(word.strip('"')):
+            yield word.strip('"'), start, key, tuple(around)
+
+
+def events_defined(text):
+    """Events are defined by `id = my_mod.1` directly inside a top-level block. Vanilla also makes some with a top-level
+    inline_script that gets the id as a parameter, such as EVENT_ID = shroud.4080."""
+    return {event for event, _, key, around in event_ids(text)
+            if len(around) == 1 and (key == 'id' or around[0] == 'inline_script')}
+
+
+def events_fired(text, on_actions=False):
+    """[(id, position)] of events fired by an effect (country_event = { id = my_mod.2 }) or, in a file of
+    common/on_actions, listed under events or random_events"""
+    return [(event, start) for event, start, key, around in event_ids(text)
+            if key == 'id' and len(around) > 1 and around[-1].endswith('event')
+            or on_actions and around and around[-1] in ('events', 'random_events')]
+
+
+def events_named(text):
+    """[(id, position)] of events named in any way: anomalies, for example, write on_success = my_mod.3. Left out is what
+    only looks like an event: flags, texts, and the ids of points of interest."""
+    return [(event, start) for event, start, key, around in event_ids(text)
+            if not NOT_AN_EVENT.search(key) and not (key == 'id' and len(around) > 1 and not around[-1].endswith('event'))]
+
+
 def objects(text):
     """(name, block) of every object in a file of common/ or events/."""
     for word, body in blocks(text):
@@ -190,9 +230,8 @@ class ScriptFolder:
 
     @cached_property
     def events(self):
-        """Ids of the events defined here. Only whole event blocks count: `country_event = { id = my_mod.2 }` inside
-        an effect fires an event, it does not define one."""
-        return set(self.objects.get('events', {}))
+        """Ids of the events defined here"""
+        return {event for path, _ in script_files(self.root, 'events') for event in events_defined(read(path))}
 
     @cached_property
     def variables(self):
